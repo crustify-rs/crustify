@@ -95,8 +95,8 @@ For what the C takes from outside, use the standard library or existing crates:
 - Prefer safe rewrites, and extend them where they fall short.
 - If no viable crate exists, write a safe binding to the C library.
 - The objectives below apply to that code too.
-- Beside each dependency that you add, in the manifest or the build file that declares it,
-  write a brief comment on why you chose it.
+- Record the choice of each dependency as a decision (see Fitness): the crates and the
+  bindings that you considered, and why you chose the one that you did.
 
 ## Objectives
 
@@ -105,17 +105,24 @@ Each objective has an identifier. Reviews file their findings under these identi
 ### Functional
 
 - **Interoperable** (`interop`). This applies if C that remains in the codebase calls the
-  Rust. The C that the Rust replaces leaves the build. The rest of the codebase, its tests
-  and its programs keep working on the Rust. They share memory with the Rust where they
-  shared it with the C. Only their build and the declarations that they need to reach the
-  Rust change.
+  Rust, or the Rust calls it. The C that the Rust replaces leaves the build. The rest of
+  the codebase, its tests and its programs keep working on the Rust. They share memory
+  with the Rust where they shared it with the C. Only their build and the declarations
+  that they need to reach the Rust change. The Rust reaches the C that remains, and the
+  memory that it shares with that C, through safe wrappers and bindings: raw calls and raw
+  pointers stay at that boundary, and the rest of the Rust works on the safe types. The
+  `ffibox` skill describes primitives for this.
 - **Backwards compatible** (`compat`). The Rust serves C the public API that the installed
   headers declare, also when it is a standalone crate that re-exports its API to C,
-  without compromising its own safety. If safety requires it, external C consumers may
-  have to change how they use the API. List each such change in your report.
+  without compromising its own safety. The same Rust serves the C API and the Rust API,
+  and the libraries export exactly the C's public symbols. If safety requires it,
+  external C consumers may have to change how they use the API. List each such change in
+  your report.
 - **A Rust API** (`api`). Rust consumers get a safe Rust API with the same capabilities as
-  the C's. Design the API and the exports so that neither changes when the rest of the C
-  is ported later.
+  the C's, and do not need the raw bindings. The API is stable: porting more of the C, or
+  changing the unsafe code behind the API, needs no breaking change to it or to the
+  exports. It does not expose the crate's internals, such as raw pointers, layouts and
+  types of the raw bindings.
 - **Equivalent to the C** (`equiv`). The reference is the C, as built with the
   configuration that you chose. Where the C meets its spec, callers observe the same: what
   the public API and the programs return, print and leave behind, under every use that the
@@ -133,8 +140,7 @@ Each objective has an identifier. Reviews file their findings under these identi
 - **Free of undefined behavior** (`ub`). No safe function can cause undefined behavior.
 - **As little unsafe code as possible** (`unsafety`).
 - **Sound contracts** (`contracts`). Every unsafe function documents the conditions under
-  which calling it is sound. Every unsafe block says why its conditions hold. Enable the
-  Clippy lints that check this documentation.
+  which calling it is sound. Every unsafe block says why its conditions hold.
 - **Adequately tested** (`tests`). The tests show every objective above. Coverage of the
   Rust and of the C that it replaces leaves no behavior unexercised that a caller can
   reach.
@@ -147,7 +153,8 @@ Each objective has an identifier. Reviews file their findings under these identi
   that a Rust programmer expects, as the Rust API Guidelines describe them.
 - **Idiomatic and clean** (`idiom`). Behind the API too, the code uses Rust's own means
   instead of transliterating the C: iterators, slices, enums and the standard library,
-  where they fit. The code passes rustfmt and Clippy.
+  where they fit. The code is formatted by rustfmt, and passes rustc and Clippy with the
+  lints that the conventions skill enables and warnings denied.
 - **Traceable** (`anchors`). Every Rust item that stands in for a C item names it.
 
 ### By scope
@@ -165,14 +172,11 @@ These are the defaults. The user can enable or disable any objective.
 
 ## Fitness
 
-Before you start, brief the user on the fitness that you will optimize:
-
-- For each enabled objective, the metric that tells how well the code meets it, and
-  how you will measure that metric.
-- The same for the work's cost: tokens, dollars and wall-clock time.
-- Whether self-improvement is on, and what it is expected to add to the cost.
-
-Keep the brief and the metrics in `.crustify/FITNESS.md`.
+The work has one goal, within the user's budget of dollars and time: code that meets each
+enabled objective as fully as it can. Each objective has a metric that tells how well the
+code meets it. The code is fitter when it meets the objectives that are never traded, and
+does better on the ranked objectives, in their order. If the user names no budget, there
+is none: do not trade an objective for time or tokens.
 
 ### Lexicographic optimization
 
@@ -189,8 +193,8 @@ implementations of a component or two ways of working, prefer one only if it is 
 one ranked objective and no worse on any ranked above it. Cost bounds how many
 alternatives you try, not which one you choose.
 
-Record each decision in `.crustify/fitness/<decision>.md`: the alternatives, what produced
-each, their metrics, and which one you chose and why.
+Record each decision in `.crustify/FITNESS.md`: the alternatives, what produced each,
+their metrics, and which one you chose and why.
 
 ## Orchestration
 
@@ -204,50 +208,66 @@ Verification produces evidence, which someone who does not trust you can rerun, 
 code meets each enabled objective, and it shows where the code falls short. For each
 objective, you may use the means that shows it best:
 
-- **Tests**: unit tests, integration tests, and differential tests that feed the Rust and
-  the C the same inputs and compare what they return and leave behind. Run them under Miri
-  and the sanitizers. BorrowSanitizer checks aliasing across the C boundary, but it is
-  very slow: use it only on the tests that need it.
-- **Checkers**: tools that measure or verify a property of the code without a test, such
-  as a count of the unsafe code, Clippy for the lints, or a verifier for an invariant.
+- **Tests**: tests that run the code and check what it does.
+- **Checkers**: tools that measure or verify a property of the code without running it.
 - **Review**: an agent that did not produce the work, for what no program checks.
 
-Coverage of the Rust and of the C shows what the evidence leaves unexercised. You can also
-target uncovered states, not only uncovered code. You may produce other means of
-verification as you deem fit.
+You may produce other means of verification as you deem fit.
+
+### Tests
+
+Write unit tests, integration tests, and differential tests that feed the Rust and the C
+the same inputs and compare what they return and leave behind. Run them under Miri and
+under the sanitizers: AddressSanitizer, LeakSanitizer, ThreadSanitizer,
+and UndefinedBehaviorSanitizer for the C. BorrowSanitizer checks aliasing across the C
+boundary, but it is very slow: use it only on the tests that need it.
+
+Coverage of the Rust and of the C shows what the tests leave unexercised. You can also
+target uncovered states, not only uncovered code.
+
+### Checkers
+
+- rustfmt formats the code.
+- rustc and Clippy check it, with the lints that the conventions skill enables, and
+  warnings denied.
+- A count of the unsafe code, at the C boundary and behind it, is the metric of
+  `unsafety`.
 
 ### Review
 
 An agent that did not produce a piece of work reviews it, and sets out to refute it. The
-reviewer reruns the evidence itself. It asks whether the work meets each enabled objective
-as fully as it can.
+reviewer reruns the evidence itself. It reviews the work against each enabled objective,
+and looks for two kinds of finding:
 
-Every way in which the code falls short is a finding. File it in
-`.crustify/reviews/<id>/<slug>/`, under the identifier of the objective, or under `misc`.
-Its `finding.md` says what falls short, where and why. Beside it lies its evidence, with
-the command that runs it and the output that it gave:
+- **Defects**: ways in which the work does not meet an objective.
+- **Shortfalls**: places where the work meets an objective less fully than it could, at
+  no cost to another objective.
+
+File each finding in `.crustify/reviews/<id>/<slug>/`, under the identifier of the
+objective, or under `misc`. Its `finding.md` says whether it is a defect or a shortfall,
+what falls short, where and why. Beside it lies its evidence, with the command that runs
+it and the output that it gave:
 
 - **A reproducer** goes wrong for the reason that the finding gives. It is a test, or a
   standalone Cargo package that uses the public API at the reviewed revision. It does not
   do what the finding says the code allows: it uses no unsafe code if the finding is about
   the safe API, and it keeps the obligations of every unsafe API that it calls.
 - **A witness** is a patch, kept beside the finding. The tests pass with it, it improves
-  the objective's metric, and it worsens no objective ranked above it.
+  the objective's metric, and it worsens no objective ranked above it. A shortfall needs a
+  witness.
 
 A finding with neither is unconfirmed, and gives its argument step by step. Findings with
 one root cause are one finding. A finding is itself a claim: another reviewer tries to
 refute it before anyone fixes it, and the record says whether it ended confirmed, refuted
-or unconfirmed. Keep reviewing until the reviewers find no way left to do better.
-
-### Fix
-
-Decide who fixes each finding. A fix meets the same objectives as the code.
+or unconfirmed. A fix meets the same objectives as the code. Keep reviewing until the
+reviewers find no way left to do better.
 
 ## Self-improvement
 
 Before you start a component, read the entries in `${CLAUDE_PLUGIN_ROOT}/rsi/` and
-`.crustify/rsi/`. Name the entries that apply in every brief, and run their checks with
-the tests. The rest of this section applies only with self-improvement on.
+`.crustify/rsi/`. Name the entries that apply in the brief of every subagent, and run
+their checks with the tests. The rest of this section applies only with self-improvement
+on.
 
 Learn from the findings as the work goes on. Keep what you learn as entries, one per
 pattern of findings, under the identifier of the objective that the pattern falls short
@@ -289,11 +309,6 @@ The evolver tests and monitors each proposal:
 4. It rejects the proposal if the pattern recurs or another objective regresses, and
    keeps its record.
 
-## Status
-
-Keep `.crustify/STATUS.md` current, so that the user, or you after a break, can see where
-the work stands without reading anything else. It is a plain Markdown file that you edit
-yourself, in the format of `${CLAUDE_PLUGIN_ROOT}/templates/STATUS.md`.
 
 ## Skills
 
@@ -307,4 +322,6 @@ start, together with the question about the objectives:
 - **Supervised**: stop after each component is reviewed and fixed, show the progress and
   the budget spent, and continue when the user says so.
 
-If you cannot ask, work autonomously. When you are done, write `.crustify/REPORT.md`.
+If you cannot ask, work autonomously. When you are done, write your report where the user
+asks for it, or else in `.crustify/REPORT.md`. The report lists each objective that the
+code does not fully meet, with its evidence.
