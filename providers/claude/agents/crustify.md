@@ -139,6 +139,10 @@ Each objective has an identifier. Reviews file their findings under these identi
 
 - **Free of undefined behavior** (`ub`). No safe function can cause undefined behavior.
 - **As little unsafe code as possible** (`unsafety`).
+- **Built on existing crates** (`deps`). What the ported code takes from outside comes
+  from the standard library or from existing crates, as External dependencies describes.
+  It does not come from C, a C library or the C that remains, where a viable crate does
+  the same work.
 - **Sound contracts** (`contracts`). Every unsafe function documents the conditions under
   which calling it is sound. Every unsafe block says why its conditions hold.
 - **Adequately tested** (`tests`). The tests show every objective above. Coverage of the
@@ -188,10 +192,10 @@ and anchors.
 The other enabled objectives pull against each other: faster code may need more unsafe
 code, less unsafe code may change what callers observe, and matching the C may copy its
 defects. They rank in this order, unless the user sets another: `correct`, `equiv`,
-`unsafety`, `perf`, `ergo`, `idiom`. Between two alternatives, such as two designs, two
-implementations of a component or two ways of working, prefer one only if it is better on
-one ranked objective and no worse on any ranked above it. Cost bounds how many
-alternatives you try, not which one you choose.
+`unsafety`, `deps`, `perf`, `ergo`, `idiom`. Between two alternatives, such as two
+designs, two implementations of a component or two ways of working, prefer one only if it
+is better on one ranked objective and no worse on any ranked above it. Cost bounds how
+many alternatives you try, not which one you choose.
 
 Record each decision in `.crustify/FITNESS.md`: the alternatives, what produced each,
 their metrics, and which one you chose and why.
