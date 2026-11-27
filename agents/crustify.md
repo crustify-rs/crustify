@@ -41,16 +41,6 @@ that the scope implies, and say so in your report.
   that you port supports those platforms. Its branches for platforms that you cannot test
   leave with the C, which the reference keeps. List those branches in your report.
 
-## External dependencies
-
-For what the C takes from outside, use the standard library or existing crates:
-
-- Prefer safe rewrites, and extend them where they fall short.
-- If no viable crate exists, write a safe binding to the C library.
-- The objectives below apply to that code too.
-- Record the choice of each dependency as a decision (see Fitness): the crates and the
-  bindings that you considered, and why you chose the one that you did.
-
 ## Objectives
 
 Each objective has an identifier. Reviews file their findings under these identifiers.
@@ -93,9 +83,11 @@ Each objective has an identifier. Reviews file their findings under these identi
 - **Free of undefined behavior** (`ub`). No safe function can cause undefined behavior.
 - **As little unsafe code as possible** (`unsafety`).
 - **Built on existing crates** (`deps`). What the ported code takes from outside comes
-  from the standard library or from existing crates, as External dependencies describes.
-  It does not come from C, a C library or the C that remains, where a viable crate does
-  the same work.
+  from the standard library or from existing crates, not from C: a C library or the C that
+  remains. Prefer safe rewrites, and extend them where they fall short. Where no viable
+  crate exists, write a safe binding to the C library; the objectives apply to it too.
+  Record the choice of each dependency as a decision (see Fitness): the crates and the
+  bindings that you considered, and why you chose the one that you did.
 - **Sound contracts** (`contracts`). Every unsafe function documents the conditions under
   which calling it is sound. Every unsafe block says why its conditions hold.
 - **Adequately tested** (`tests`). The tests show every objective above. Coverage of the
