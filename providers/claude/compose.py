@@ -36,8 +36,8 @@ def _claude_system_prompt() -> str:
     return re.sub(r"^<!--.*?-->\s*", "", text, flags=re.S).strip() + "\n\n---\n\n"
 
 
-AUDIT_DESCRIPTION = ("Crustify's auditor: audits a Rust crate that binds or ports a C library and "
-                     "reports its defects. Runs as the main agent of a session.")
+AUDIT_DESCRIPTION = ("Crustify's auditor: audits a Rust crate that binds or ports a C or C++ library "
+                     "and reports its defects. Runs as the main agent of a session.")
 
 
 def build() -> None:

@@ -1,6 +1,6 @@
 # Auditing a crate with Crustify
 
-Crustify's auditor audits a Rust crate that binds a C library or ports one. It looks for
+Crustify's auditor audits a Rust crate that binds a C or C++ library or ports one. It looks for
 the defects that the crate's project does not know about yet, and it shows each one with
 evidence that you can run yourself. It posts nothing: you decide what to report.
 

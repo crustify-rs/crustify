@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://arxiv.org/abs/2611.10394"><img src="https://img.shields.io/badge/arXiv-2611.10394-B31B1B?style=flat-square&logo=arxiv&logoColor=white" alt="Paper on arXiv: 2611.10394"></a>
+  <a href="https://arxiv.org/abs/2611.31813"><img src="https://img.shields.io/badge/arXiv-2611.31813-B31B1B?style=flat-square&logo=arxiv&logoColor=white" alt="Audit paper on arXiv: 2611.31813"></a>
   <img src="https://img.shields.io/badge/Claude_Code-plugin-D97757?style=flat-square&logo=claude&logoColor=white" alt="Claude Code plugin">
   <img src="https://img.shields.io/badge/Codex-supported-555555?style=flat-square" alt="Codex supported">
   <img src="https://img.shields.io/badge/C_%E2%86%92_Rust-safe-CE422B?style=flat-square&logo=rust&logoColor=white" alt="C to safe Rust">
@@ -23,7 +24,8 @@
   <a href="#usage">Usage</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#results">Results</a> ·
-  <a href="https://arxiv.org/abs/2611.10394">Paper</a>
+  <a href="https://arxiv.org/abs/2611.10394">Paper</a> ·
+  <a href="https://arxiv.org/abs/2611.31813">Audit paper</a>
 </p>
 
 ---
@@ -181,14 +183,16 @@ dashboard.
 ### Audits
 
 Crustify's auditor audited 16 widely used crates that wrap C and C++ libraries or system
-calls, at a median cost of $44 per audit.
+calls, at a median cost of $42 per audit, three crates that use them, and the Rust
+abstractions of the Linux kernel. Our [audit paper](https://arxiv.org/abs/2611.31813)
+details these audits and a study of how well agents audit such crates.
 
 <table align="center">
   <tr>
-    <td align="center"><h3>225</h3>undefined-behavior bugs</td>
-    <td align="center"><h3>36</h3>incomplete <code>unsafe</code> contracts</td>
-    <td align="center"><h3>23</h3>divergences from the C</td>
-    <td align="center"><h3>26 of 83</h3>reported findings fixed</td>
+    <td align="center"><h3>213</h3>undefined-behavior bugs</td>
+    <td align="center"><h3>33</h3>incomplete <code>unsafe</code> contracts</td>
+    <td align="center"><h3>23</h3>divergences from the wrapped library</td>
+    <td align="center"><h3>29 of 97</h3>reports fixed</td>
   </tr>
 </table>
 
@@ -196,7 +200,11 @@ The crates and what they wrap: `aws-lc-rs` (AWS-LC), `curl` (libcurl), `ffmpeg-n
 (FFmpeg), `flate2` (zlib backends), `git2` (libgit2), `mio` (system calls), `mlua` (Lua),
 `nix` (system calls), `openssl` (OpenSSL), `rocksdb` (RocksDB), `rusqlite` (SQLite),
 `socket2` (system calls), `ssh2` (libssh2), `tree-sitter` (the tree-sitter runtime), `v8`
-(V8) and `zstd` (Zstandard).
+(V8) and `zstd` (Zstandard). The crates that use them: `cargo`, `gitui` and `isahc`. In the
+kernel, the auditor found 11 undefined-behavior bugs, which we are reporting.
+
+The bug counts are distinct root causes in the crates. Reports are counted as filed with
+the maintainers, as of 2026-11-30; one report can cover several root causes.
 
 ## Repository
 
@@ -226,5 +234,15 @@ The crates and what they wrap: `aws-lc-rs` (AWS-LC), `curl` (libcurl), `ffmpeg-n
   archivePrefix = {arXiv},
   primaryClass  = {cs.PL},
   url           = {https://arxiv.org/abs/2611.10394}
+}
+
+@misc{momeu2026agentic,
+  title         = {Agentic Discovery of Soundness Bugs in Safe {Rust} Bindings},
+  author        = {Momeu, Marius and Sen, Koushik},
+  year          = {2026},
+  eprint        = {2611.31813},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2611.31813}
 }
 ```
