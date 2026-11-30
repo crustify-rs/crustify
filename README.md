@@ -5,7 +5,7 @@
 <h1 align="center">Crustify</h1>
 
 <p align="center">
-  <b>Your AI co-translator for automating C-to-Rust work.</b>
+  <b>AI agents that port or wrap C in safe Rust, and audit Rust that ports or wraps C and C++.</b>
 </p>
 
 <p align="center">
@@ -22,6 +22,7 @@
   <a href="#why-crustify">Why</a> ·
   <a href="#installation">Install</a> ·
   <a href="#usage">Usage</a> ·
+  <a href="docs/audit.md">Audit guide</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#results">Results</a> ·
   <a href="https://arxiv.org/abs/2611.10394">Paper</a> ·
@@ -30,14 +31,16 @@
 
 ---
 
-Crustify is a plugin for Claude Code and Codex that turns LLMs into specialized
-C-to-safe-Rust translators. It automates:
+Crustify is a plugin for Claude Code and Codex with two agents: a translator that ports or
+wraps C in safe Rust, and an auditor that looks for correctness bugs in Rust code that
+ports or wraps C or C++, and in code that uses it. It automates:
 
 - **Migrations.** Port whole codebases or a few components that keep working with the
   remaining C, and offer an API compatible with both Rust and C consumers.
 - **Wrappers.** A safe, ergonomic Rust API over C you keep.
-- **Audits.** Undefined behavior, unsound contracts, divergences from the C and other bug
-  classes in Rust that meets C, each with a reproducer.
+- **Audits.** Undefined behavior, unsound contracts, divergences from the wrapped library
+  and other bug classes in crates that bind or port C or C++ and in the crates that use
+  them, each with a reproducer ([guide](docs/audit.md)).
 
 ## Why Crustify
 
@@ -71,21 +74,21 @@ git clone --branch devel https://github.com/crustify-rs/ffibox.git
 
 ## Usage
 
-Open Crustify in the checkout of the C codebase, and name the task in your first message:
-the components to port, the build configuration, and anything else the port must respect.
+Crustify has two agents: a translator agent that ports or wraps C, and an auditor agent
+that looks for correctness bugs in Rust code that ports or wraps C or C++, and in code
+that uses it. Open the one for your task in the checkout it works on, and describe the
+task in your first message.
+
+### Port or wrap C
+
+Open Crustify in the checkout of the C codebase, and name the components to port or wrap,
+the build configuration, and anything else the result must respect.
 
 <details open>
 <summary><b>Claude Code</b></summary>
 
 ```bash
 claude --plugin-dir /path/to/crustify --agent crustify:crustify
-```
-
-To audit a crate, open the auditor in the crate's checkout instead, and see
-[`docs/audit.md`](docs/audit.md) for what to put in the request:
-
-```bash
-claude --plugin-dir /path/to/crustify --agent crustify:audit
 ```
 
 </details>
@@ -118,6 +121,35 @@ python3 /path/to/crustify/providers/generic/compose.py
 
 </details>
 
+### Audit a Rust crate
+
+Open the auditor in the crate's checkout, and name the crate's revision and a budget. Ask
+it which objectives it can audit against, such as undefined behavior, `unsafe` contracts
+and equivalence with the wrapped library; if you name none, it lists them and asks before
+it starts. The auditor files each defect the project does not know about yet with evidence
+you can run, and posts nothing. [`docs/audit.md`](docs/audit.md) covers the request, a
+Docker setup with the sanitizers, and how to read and report the results.
+
+<details open>
+<summary><b>Claude Code</b></summary>
+
+```bash
+claude --plugin-dir /path/to/crustify --agent crustify:audit
+```
+
+</details>
+
+<details>
+<summary><b>Other agent harnesses</b></summary>
+
+```bash
+python3 /path/to/crustify/providers/generic/compose.py audit
+```
+
+The Codex installer sets up the porting agent only.
+
+</details>
+
 ## How it works
 
 One agent runs the port. It builds the C, decides the scope and the order, spawns
@@ -135,12 +167,13 @@ against every requirement, learn from earlier findings, and keep `STATUS.md` cur
 The port ends with `.crustify/REPORT.md`: the configuration, the boundary between Rust and
 C, the defects found in the C, the performance numbers and what was verified how.
 
-The auditor, [`agents/audit.md`](agents/audit.md), checks a crate against the same
-objectives. It files each defect that the project does not know about yet as a finding,
-with a reproducer, a witness or a review, and keeps going until it has 25 findings of
-unknown defects or the budget is spent. It posts nothing; with `disclose` on, it drafts
-the report that you send. [`docs/audit.md`](docs/audit.md) describes how to run it on
-your own crate.
+The auditor, [`agents/audit.md`](agents/audit.md), checks a crate that binds or ports a C
+or C++ library, or a crate that uses one, against the same objectives. It files each
+defect that the project does not know about yet as a finding, with a reproducer, a witness
+or a review, and keeps going until it has 25 findings of unknown defects, and 25 of
+unknown shortfalls in the objectives in scope, or the budget is spent. It posts nothing;
+with `disclose` on, it drafts the report that you send. [`docs/audit.md`](docs/audit.md)
+describes how to run it on your own crate.
 
 ## Results
 

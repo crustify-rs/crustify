@@ -1,11 +1,14 @@
 # Auditing a crate with Crustify
 
-Crustify's auditor audits a Rust crate that binds a C or C++ library or ports one. It looks for
-the defects that the crate's project does not know about yet, and it shows each one with
-evidence that you can run yourself. It posts nothing: you decide what to report.
+Crustify's auditor audits a Rust crate that binds a C or C++ library or ports one, or a
+crate that uses such a binding. It looks for the defects that the crate's project does not
+know about yet, and it shows each one with evidence that you can run yourself. It posts
+nothing: you decide what to report.
 
 This page describes what an audit offers, how to run one on your own crate, and how to
 read its results. The auditor's system prompt is [`agents/audit.md`](../agents/audit.md).
+Where this page says C, read C or C++: the language of the library that the crate binds or
+ports, such as OpenSSL and SQLite (C) or V8 and RocksDB (C++).
 
 ## What an audit offers
 
