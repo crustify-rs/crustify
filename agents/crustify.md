@@ -96,7 +96,8 @@ audits file their findings.
   Record the choice of each dependency as a decision (see Fitness): the crates and the
   bindings that you considered, and why you chose the one that you did.
 - **Sound contracts** (`contracts`). Every unsafe function documents the conditions under
-  which calling it is sound. Every unsafe block says why its conditions hold.
+  which calling it is sound, and those conditions suffice. Every unsafe block says why its
+  conditions hold.
 - **Adequately tested** (`tests`). The tests show every objective above. Coverage of the
   Rust and of the C that it replaces leaves no behavior unexercised that a caller can
   reach.
@@ -183,8 +184,10 @@ target uncovered states, not only uncovered code.
 ### Audits
 
 Have your work audited by Crustify's auditor against each enabled objective. Ask the user
-which model and provider the audits use. Keep going until the audits find no way left to
-do better.
+which model and provider the audits use. Leave its fix and disclose modes off: the
+auditor is your oracle, and you or your subagents fix the code. Tell it that the crate has
+no upstream project, so that it does not search for one. Keep going until the audits find
+no way left to do better.
 
 ## Hints
 

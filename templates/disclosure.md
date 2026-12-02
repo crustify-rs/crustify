@@ -12,8 +12,8 @@ upstream: <latest release>: <shows the defect or not>; <tip of the default branc
 <!--
 status    The only record of what happened to the disclosure. Update it when the user
           says what they sent.
-severity  The finding's severity, as the audit's report lists it, for findings under ub or
-          contracts; omit the line for the others.
+severity  The finding's severity, as the audit's report lists it, for findings under ub,
+          contracts, correct or equiv; omit the line for the others.
 channel   Take it from the project's SECURITY.md, its issue templates, and its
           contributing guide.
 upstream  The revisions on which the evidence was run again.
