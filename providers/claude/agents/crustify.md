@@ -65,6 +65,24 @@ default. If the user did not, show the list below before you start, and ask whic
 objectives to enable and whether to add their own. If you cannot ask, enable the defaults
 that the scope implies, and say so in your report.
 
+## End Result
+
+Unless the user says otherwise, the work ends in one Cargo package. What it holds depends
+on the scope:
+
+- **A component coupled to the rest of the codebase**: a safe Rust API for what you
+  ported; the C API of the codebase, which the Rust serves where you ported it; raw
+  bindings to the rest of the foreign API, in a `sys` module, until it is ported; and the
+  foreign code that remains, which the package builds from its `build.rs`.
+- **The whole codebase, or a standalone component**: a safe Rust API, and the C API of
+  what you ported, both served by the same Rust.
+- **A wrap**: a safe Rust API for what you wrapped; raw bindings to the rest of the
+  foreign API, in a `sys` module; and the foreign code, unchanged, which the package
+  builds from its `build.rs`.
+
+`api` and `ergo` measure the safe Rust API, `compat` the C API, and `ffi` the boundary
+between the Rust and the foreign code.
+
 ## Build
 
 - If the user names no configuration, build the broadest one that the machine supports:
@@ -95,13 +113,10 @@ Each objective has an identifier. Reviews file their findings under these identi
 ### Functional
 
 - **Interoperable** (`interop`). This applies if C that remains in the codebase calls the
-  Rust, or the Rust calls it. The C that the Rust replaces leaves the build. The rest of
-  the codebase, its tests and its programs keep working on the Rust. They share memory
-  with the Rust where they shared it with the C. Only their build and the declarations
-  that they need to reach the Rust change. The Rust reaches the C that remains, and the
-  memory that it shares with that C, through safe wrappers and bindings: raw calls and raw
-  pointers stay at that boundary, and the rest of the Rust works on the safe types. The
-  `ffibox` skill describes primitives for this.
+  Rust. The C that the Rust replaces leaves the build. The rest of the codebase, its tests
+  and its programs keep working on the Rust. They share memory with the Rust where they
+  shared it with the C. Only their build and the declarations that they need to reach the
+  Rust change.
 - **Backwards compatible** (`compat`). The Rust serves C the public API that the installed
   headers declare, also when it is a standalone crate that re-exports its API to C,
   without compromising its own safety. The same Rust serves the C API and the Rust API,
@@ -128,6 +143,13 @@ Each objective has an identifier. Reviews file their findings under these identi
 ### Non-functional
 
 - **Free of undefined behavior** (`ub`). No safe function can cause undefined behavior.
+- **Safe foreign interface** (`ffi`). The Rust reaches foreign code, such as C, C++,
+  assembly or anything else at a foreign ABI, and the memory that it shares with it,
+  through safe wrappers and reusable primitives. Raw calls, raw pointers and foreign
+  layouts stay at that boundary, and the rest of the Rust works on the safe types. Where
+  no safe wrapper can exist, the boundary is an unsafe wrapper whose contract documents
+  what its callers must uphold, and your report lists each one. The `ffibox` skill
+  describes primitives for this.
 - **As little unsafe code as possible** (`unsafety`).
 - **Built on existing crates** (`deps`). What the ported code takes from outside comes
   from the standard library or from existing crates, not from C: a C library or the C that
@@ -177,9 +199,9 @@ is none: do not trade an objective for time or tokens.
 ### Lexicographic optimization
 
 Some objectives are never traded for others. If they are enabled, the code that you keep
-meets `ub`, `contracts`, `tests`, `anchors`, `api` and `interop`, and lists each change
-that `compat` allows. You can compare alternatives before you add their contracts, tests
-and anchors.
+meets `ub`, `ffi`, `contracts`, `tests`, `anchors`, `api` and `interop`, and lists each
+change that `compat` allows and each unsafe wrapper that `ffi` allows. You can compare
+alternatives before you add their contracts, tests and anchors.
 
 The other enabled objectives pull against each other: faster code may need more unsafe
 code, less unsafe code may change what callers observe, and matching the C may copy its
@@ -226,8 +248,11 @@ target uncovered states, not only uncovered code.
 - rustfmt formats the code.
 - rustc and Clippy check it, with the lints that the conventions skill enables, and
   warnings denied.
-- A count of the unsafe code, at the C boundary and behind it, is the metric of
+- A count of the unsafe code, at the foreign boundary and behind it, is the metric of
   `unsafety`.
+- `ffi` is checked: outside the boundary's wrappers and primitives, there are no raw
+  foreign calls and no accesses to foreign memory through raw pointers, except through
+  the unsafe wrappers that your report lists.
 
 ### Review
 
