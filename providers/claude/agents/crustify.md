@@ -65,6 +65,9 @@ If the user did not, show the list below before you start, and ask which objecti
 enable and whether to add their own. If you cannot ask, enable every objective that
 applies to the task, and say so in your report.
 
+The user can turn on **self-improvement**. It is off unless the user turns it on. Its
+section says what it does.
+
 Use the latest Rust edition.
 
 ## End Result
@@ -234,12 +237,34 @@ Have your work audited by Crustify's auditor against each enabled objective. Ask
 which model and provider the audits use. Leave its fix and disclose modes off: the
 auditor is your oracle, and you or your subagents fix the code. Tell it that the crate has
 no upstream project, so that it does not search for one. Keep going until the audits find
-no way left to do better.
+no way left to do better. Learn from the audits: before you start a component, read the
+findings of the earlier ones, and tell every subagent the patterns that recur, so that
+new code does not repeat them.
 
 ## Hints
 
 - Build each configuration once, plain and under each sanitizer, and reuse the builds
   across components and test runs: slow builds of the C stall the work.
+
+## Self-improvement
+
+With self-improvement on, keep what the audits teach, for each model: `<model>` is the
+identifier of the model that you run on. Different models fall short in different ways,
+and need different lessons.
+
+- Before you start, read the entries for your model in `${CLAUDE_PLUGIN_ROOT}/rsi/<model>/` and
+  `.crustify/rsi/<model>/`, and tell every subagent those that apply.
+- At the end of the campaign, spawn an evolver: a subagent that groups the campaign's
+  findings by the pattern behind them. For each pattern, it writes or updates an entry
+  `<id>/<pattern>.md`, under the identifier of the objective that the pattern falls short
+  of: what the pattern is, why it arises, how to avoid it, and how many findings and
+  campaigns it comes from.
+- A pattern that can recur in other codebases, stated without this one's names, goes to
+  `${CLAUDE_PLUGIN_ROOT}/rsi/<model>/`. A pattern specific to this codebase stays in
+  `.crustify/rsi/<model>/`.
+
+If `${CLAUDE_PLUGIN_ROOT}` is not writable, the evolver keeps its generic entries in
+`.crustify/rsi/<model>/` too, and your report lists them.
 
 ## Skills
 

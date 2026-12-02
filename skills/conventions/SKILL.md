@@ -15,6 +15,9 @@ In a port or a wrap, the repository is the C codebase. In an audit, it is the cr
 .crustify/
 ├── FITNESS.md                      a port or a wrap: each decision between alternatives, with the alternatives, what produced each, their metrics, the choice and why
 ├── REPORT.md                       a port or a wrap: the final report, unless the user asks for it elsewhere
+├── rsi/                            with self-improvement on: the patterns specific to this codebase
+│   └── <model>/                    one dir per model that the translator runs on
+│       └── <id>/<pattern>.md       one pattern: what it is, why, how to avoid it, how many findings and campaigns
 ├── reviews/
 │   ├── REPORT-<date>.md            an audit: its final report, one per audit
 │   └── <id>/                       one dir per requirement: compat, api, config, equiv, ub, ffi, tests, ergo, …
