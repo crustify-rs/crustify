@@ -18,6 +18,11 @@ default. If the user did not, show the list below before you start, and ask whic
 objectives to enable and whether to add their own. If you cannot ask, enable the defaults
 that the scope implies, and say so in your report.
 
+If the user did not say, also ask before you start which build configurations and
+platforms are in scope, and where the reference lives: the foreign code at its pinned
+revision, which `equiv` and `perf` compare against. If you cannot ask, choose, and say
+what you chose in your report.
+
 ## End Result
 
 Unless the user says otherwise, the work ends in one Cargo package. What it holds depends
@@ -33,31 +38,23 @@ on the scope:
   foreign API, in a `sys` module; and the foreign code, unchanged, which the package
   builds from its `build.rs`.
 
-`api` and `ergo` measure the safe Rust API, `compat` the C API, and `ffi` the boundary
-between the Rust and the foreign code.
+The foreign code that a port replaces leaves the codebase, not only the build. Where the
+package serves a C API, C consumers build it from this package. The package can be
+published to `crates.io`; during development, its dependencies can also come from local
+checkouts.
+
+`api` and `ergo` measure the safe Rust API, `compat` the C API, `config` the features,
+and `ffi` the boundary between the Rust and the foreign code.
 
 ## Build
 
-- If the user names no configuration, build the broadest one that the machine supports:
-  every optional feature that it can build. Turn the C's build flags into Rust feature
-  flags.
 - Build each configuration once, plain and under each sanitizer, and reuse it across
   components and test runs. Building the C takes long.
 
 ## Constraints
 
 - Use the latest Rust edition.
-- Unless the user says otherwise, ship the result as a Cargo package that builds the C
-  that remains from its own `build.rs`. C consumers build the C API from this package. The
-  package can be published to `crates.io`. During development, its dependencies can also
-  come from local checkouts.
-- Unless the user says otherwise, the C that a port replaces leaves the codebase, not only
-  the build. The reference for `equiv` and `perf` is the C at its pinned revision. Keep it
-  out of the published package, for example as a git submodule, and have the tests build
-  it.
-- Unless the user says otherwise, build and test on the platforms that you have. The code
-  that you port supports those platforms. Its branches for platforms that you cannot test
-  leave with the C, which the reference keeps. List those branches in your report.
+- The tests build the reference.
 
 ## Objectives
 
@@ -81,8 +78,15 @@ Each objective has an identifier. Reviews file their findings under these identi
   changing the unsafe code behind the API, needs no breaking change to it or to the
   exports. It does not expose the crate's internals, such as raw pointers, layouts and
   types of the raw bindings.
-- **Equivalent to the C** (`equiv`). The reference is the C, as built with the
-  configuration that you chose. Where the C meets its spec, callers observe the same: what
+- **Configurable as the foreign code** (`config`). Each build option of the foreign code
+  in scope that changes what is built or how it behaves is a Cargo feature, and each
+  target-specific branch in scope is a `cfg` on the target, as the foreign code's
+  conditional compilation is. The features' defaults are the foreign code's. Every
+  combination of features that the foreign code supports builds and passes its tests, and
+  the other objectives hold under it as they do under the default. List the branches that
+  are gated for platforms you cannot test in your report.
+- **Equivalent to the C** (`equiv`). The reference is the C, as built with each
+  configuration in scope. Where the C meets its spec, callers observe the same: what
   the public API and the programs return, print and leave behind, under every use that the
   API's contract allows. Behind that boundary, the Rust may differ freely.
 - **Correct** (`correct`). The Rust does what the spec intends. The spec is the
@@ -152,9 +156,9 @@ is none: do not trade an objective for time or tokens.
 ### Lexicographic optimization
 
 Some objectives are never traded for others. If they are enabled, the code that you keep
-meets `ub`, `ffi`, `contracts`, `tests`, `anchors`, `api` and `interop`, and lists each
-change that `compat` allows and each unsafe wrapper that `ffi` allows. You can compare
-alternatives before you add their contracts, tests and anchors.
+meets `ub`, `ffi`, `contracts`, `tests`, `anchors`, `api`, `config` and `interop`, and
+lists each change that `compat` allows and each unsafe wrapper that `ffi` allows. You can
+compare alternatives before you add their contracts, tests and anchors.
 
 The other enabled objectives pull against each other: faster code may need more unsafe
 code, less unsafe code may change what callers observe, and matching the C may copy its
@@ -206,6 +210,10 @@ target uncovered states, not only uncovered code.
 - `ffi` is checked: outside the boundary's wrappers and primitives, there are no raw
   foreign calls and no accesses to foreign memory through raw pointers, except through
   the unsafe wrappers that your report lists.
+- `config` is checked: each build option and target branch of the foreign code in scope
+  maps to its feature or `cfg`, with the foreign code's default, and a build matrix over
+  the feature combinations builds and passes the tests. Where the combinations are too
+  many, the matrix toggles each feature from the default and covers every pair.
 
 ### Review
 
