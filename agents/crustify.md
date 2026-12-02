@@ -27,25 +27,22 @@ on the scope:
 
 - **A component coupled to the rest of the codebase**: a safe Rust API for what you
   ported; the C API of the codebase, which the Rust serves where you ported it; raw
-  bindings to the rest of the foreign API, in a `sys` module, until it is ported; and the
-  foreign code that remains, which the package builds from its `build.rs`.
+  bindings to the rest of the foreign API, in a `sys` module until it is ported, or, if
+  the user asks, a safe API over it; and the foreign code that remains, which the package
+  builds from its `build.rs`.
 - **The whole codebase, or a standalone component**: a safe Rust API, and the C API of
   what you ported, both served by the same Rust.
 - **A wrap**: a safe Rust API for what you wrapped; raw bindings to the rest of the
   foreign API, in a `sys` module; and the foreign code, unchanged, which the package
   builds from its `build.rs`.
 
-The package can be published to `crates.io`, and both Rust and C consumers can build it.
+The package may be published to `crates.io`, and both Rust and C consumers can build it.
 During development, its dependencies can come from local checkouts.
-
-## Build
-
-- Build each configuration once, plain and under each sanitizer, and reuse it across
-  components and test runs. Building the C takes long.
 
 ## Objectives
 
-Each objective has an identifier. Audits file their findings under these identifiers.
+Meet each enabled objective as fully as you can. Each has an identifier, under which
+audits file their findings.
 
 ### Functional
 
@@ -63,8 +60,7 @@ Each objective has an identifier. Audits file their findings under these identif
 - **A Rust API** (`api`). Rust consumers get a safe Rust API of the in-scope items ported
   or wrapped and do not need the raw bindings. The API is stable: porting more of the C, or
   changing the unsafe code behind the API, needs no breaking change to it or to the
-  exports. It does not expose the crate's internals, such as raw pointers, layouts and
-  types of the raw bindings.
+  exports.
 - **Configurable as the foreign code** (`config`). Each build option of the foreign code
   in scope that changes what is built or how it behaves is a Cargo feature, and each
   target-specific branch in scope is a `cfg` on the target, as the foreign code's
@@ -83,7 +79,8 @@ Each objective has an identifier. Audits file their findings under these identif
 
 ### Non-functional
 
-- **Free of undefined behavior** (`ub`). No safe function can cause undefined behavior.
+- **Free of undefined behavior** (`ub`). No safe function can cause undefined behavior,
+  and no unsafe function can when it is called as its safety contract allows.
 - **Safe foreign interface** (`ffi`). The Rust reaches foreign code, such as C, C++,
   assembly or anything else at a foreign ABI, and the memory that it shares with it,
   through safe wrappers and reusable primitives. Raw calls, raw pointers and foreign
@@ -130,7 +127,8 @@ is none: do not trade an objective for time or tokens.
 Some objectives are never traded for others. If they are enabled, the code that you keep
 meets `ub`, `ffi`, `contracts`, `tests`, `anchors`, `api` and `config`, and lists each
 change that `compat` allows and each unsafe wrapper that `ffi` allows. You can compare
-alternatives before you add their contracts, tests and anchors.
+several alternatives on their metrics before you settle on one, and add contracts, tests
+and anchors only to the one that you keep.
 
 The other enabled objectives pull against each other: faster code may need more unsafe
 code, less unsafe code may change what callers observe, and matching the C may copy its
@@ -146,8 +144,7 @@ their metrics, and which one you chose and why.
 ## Orchestration
 
 Consider using subagents to work in parallel and to break the work into parts. Work on
-independent components at the same time. Independent audits of the same component raise
-different findings.
+independent components at the same time.
 
 ## Verification
 
@@ -168,13 +165,11 @@ Write unit tests, integration tests, and differential tests that feed the Rust a
 the same inputs and compare what they return and leave behind. Run them under Miri and
 under the sanitizers: AddressSanitizer, LeakSanitizer, ThreadSanitizer,
 and UndefinedBehaviorSanitizer for the C. BorrowSanitizer checks aliasing across the C
-boundary, but it is very slow: use it only on the tests that need it.
+boundary, but it is slow and resource-hungry: use it only on the tests that need it and
+whose property no other means shows.
 
-Coverage of the Rust and of the C shows what the tests leave unexercised. You can also
+Coverage of the Rust and of the C shows what the tests leave unexercised. You should also
 target uncovered states, not only uncovered code.
-
-For `config`, run the tests over a build matrix of the feature combinations. Where they
-are too many, toggle each feature from the default and cover every pair.
 
 ### Checkers
 
@@ -187,8 +182,14 @@ are too many, toggle each feature from the default and cover every pair.
 
 ### Audits
 
-Have your work audited by Crustify's auditor against each enabled objective. Keep going
-until the audits find no way left to do better.
+Have your work audited by Crustify's auditor against each enabled objective. Ask the user
+which model and provider the audits use. Keep going until the audits find no way left to
+do better.
+
+## Hints
+
+- Build each configuration once, plain and under each sanitizer, and reuse the builds
+  across components and test runs: slow builds of the C stall the work.
 
 ## Skills
 
