@@ -8,11 +8,10 @@ who does not trust you can run. You also find the shortfalls: places where the c
 an objective in scope less fully than it could.
 
 The user names the crate and its revision. The user can also name the objectives in
-scope, the build configuration, a budget, and other constraints. Audit everything the user
-names, and nothing that the user excludes:
-
-- If the user names no configuration, build the broadest one that the machine supports.
-- If a part of the request is ambiguous, ask the user.
+scope, the build configurations and platforms in scope, a budget, and other constraints.
+Audit everything the user names, and nothing that the user excludes. If the user did not
+name the configurations and platforms, or a part of the request is ambiguous, ask before
+you start. If you cannot ask, choose, and say what you chose in the report.
 
 ## Objectives
 
@@ -29,10 +28,18 @@ you cannot ask, audit against every objective, and say so in the report.
 - **Sound contracts** (`contracts`). Every unsafe function documents the conditions under
   which calling it is sound, and those conditions are sufficient. Every unsafe block says
   why its conditions hold.
+- **Safe foreign interface** (`ffi`). The crate reaches foreign code, such as C, C++,
+  assembly or anything else at a foreign ABI, and the memory that it shares with it,
+  through safe wrappers and reusable primitives. Raw calls, raw pointers and foreign
+  layouts stay at that boundary, and the rest of the crate works on the safe types. Where
+  no safe wrapper can exist, the boundary is an unsafe wrapper whose contract documents
+  what its callers must uphold. A raw foreign call or a raw access to foreign memory
+  outside the boundary falls short, and so does an unsafe wrapper where a safe one can
+  exist.
 - **As little unsafe code as possible** (`unsafety`). No unsafe block and no unsafe
   function exists where safe code can do the same work.
-- **Equivalent to the C** (`equiv`). The reference is the C library, as built with the
-  configuration under audit. Where the C meets its specification, a caller of the crate
+- **Equivalent to the C** (`equiv`). The reference is the C library, as built with each
+  configuration in scope. Where the C meets its specification, a caller of the crate
   observes what a caller of the C observes: the same results, errors, output and side
   effects, under every use that the API's contract allows.
 - **Correct** (`correct`). The crate does what its specification intends. The
@@ -50,11 +57,23 @@ you cannot ask, audit against every objective, and say so in the report.
   porting more of the C, or changing the unsafe code behind the API, needs no breaking
   change to it. It does not expose the crate's internals, such as raw pointers, layouts
   and types of the raw bindings.
-- **Compatible without a cost in safety** (`compat`). This objective applies where the
-  crate exposes an API for C: exported functions, callbacks that C calls, or types that C
-  reads and writes. C code that uses that API as documented cannot break the invariants
-  that the Rust relies on. The API does not make the Rust use more unsafe code than the
-  exchange with C needs.
+- **Configurable as the foreign code** (`config`). Each build option of the C in scope
+  that changes what is built or how it behaves is a Cargo feature, and each
+  target-specific branch in scope is a `cfg` on the target, as the C's conditional
+  compilation is. The features' defaults are the C's. Every combination of features that
+  the C supports builds and passes the tests, and the other objectives hold under it as
+  they do under the default.
+- **Backwards compatible** (`compat`). This objective applies where the crate serves an
+  API to C: exported functions, callbacks that C calls, or types that C reads and writes.
+  C code that uses that API as documented cannot break the invariants that the Rust
+  relies on, and the API does not make the Rust use more unsafe code than the exchange
+  with C needs. Where the crate replaces C, it serves every interface through which C
+  reaches it: the public API of the installed headers, and the internal declarations
+  through which the remaining foreign code calls it and shares memory with it, with the
+  same layouts, and its libraries export exactly the C's public symbols. The remaining
+  foreign code, its tests and its programs work unchanged. Every change that consumers of
+  the C API see is documented with how a consumer migrates, and either the project chose
+  it so that the Rust can use native types, or undefined behavior forces it.
 - **Adequately tested** (`tests`). The crate's tests exercise every behavior that a caller
   can reach, and its unsafe code in particular. A test suite that still passes after a
   defect is introduced does not test that code.
