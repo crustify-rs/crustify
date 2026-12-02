@@ -21,7 +21,7 @@ In a port or a wrap, the repository is the C codebase. In an audit, it is the cr
 │       └── <pattern>/              its synthetic cases
 ├── reviews/
 │   ├── REPORT-<date>.md            an audit: its final report, one per audit
-│   └── <id>/                       one dir per requirement: interop, compat, api, equiv, ub, tests, ergo, …
+│   └── <id>/                       one dir per requirement: compat, api, config, equiv, ub, ffi, tests, ergo, …
 │       └── <slug>/                 one finding, with its reproducer or witness and, under `disclose`, its draft
 └── tmp/                            scratch, gitignored
 ```

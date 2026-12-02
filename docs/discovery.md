@@ -19,12 +19,12 @@ unit where the objectives conflict:
 
 - Make the candidates differ in design, not in detail.
 - Generate them in parallel.
-- Check each candidate against the enabled ones of `ub`, `api` and `interop`, and measure
-  each with the same harness.
+- Check each candidate against the enabled ones of `ub`, `ffi`, `api` and `config`, and
+  measure each with the same harness.
 - Keep generating while new candidates still change which one you would choose, within
   the cost that you briefed.
 
 Record every candidate in `.crustify/fitness/`: its unit, what produced it, its metrics and cost,
 and its outcome. The outcome is chosen, lost on an objective (name it), or failed `ub`,
-`api` or `interop` (name it). The candidates that lost show what each higher-ranked
+`ffi`, `api` or `config` (name it). The candidates that lost show what each higher-ranked
 objective costs. Report that cost.
