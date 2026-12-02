@@ -5,20 +5,15 @@ line. Remove these comments from the draft.
 -->
 
 status: <to file | do not file: <reason> | reported: <url of the upstream issue> | fixed: <url of the change that fixed it>>
-severity: <high | medium | low>: <what goes wrong, and what use of the API reaches it>
+severity: <critical | high | medium | low>: <what goes wrong, and what use of the API reaches it>
 channel: <where the project asks for reports of this kind>
 upstream: <latest release>: <shows the defect or not>; <tip of the default branch>: <shows the defect or not>
 
 <!--
 status    The only record of what happened to the disclosure. Update it when the user
           says what they sent.
-severity  high: memory corruption, a data race, or an out-of-bounds access, reached by
-          ordinary use of the safe API or by input from outside the program.
-          medium: undefined behavior that only unusual use reaches, or that goes through
-          an unsafe API whose documented obligations the caller met.
-          low: undefined behavior that only an aliasing model reports, with no effect
-          observed on current compilers; and every finding that is not undefined behavior.
-          The audit's report lists the same severity.
+severity  The finding's severity, as the audit's report lists it, for findings under ub or
+          contracts; omit the line for the others.
 channel   Take it from the project's SECURITY.md, its issue templates, and its
           contributing guide.
 upstream  The revisions on which the evidence was run again.

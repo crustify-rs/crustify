@@ -99,17 +99,15 @@ you cannot ask, audit against every objective, and say so in the report.
   traits are those that the Rust API Guidelines describe.
 - **Idiomatic** (`idiom`). Behind the API, the code uses Rust's own means where they fit,
   and passes rustfmt and Clippy.
-- **A complete and stable API** (`api`). A caller can reach every capability of the C
-  through the safe API, and does not need the raw bindings. The public API is stable:
-  porting more of the C, or changing the unsafe code behind the API, needs no breaking
-  change to it. It does not expose the crate's internals, such as raw pointers, layouts
-  and types of the raw bindings.
+- **A complete and stable API** (`api`). A caller can reach every item in scope that the
+  crate ports or wraps through the safe API, and does not need the raw bindings. The
+  public API is stable: porting more of the C, or changing the unsafe code behind the API,
+  needs no breaking change to it. It does not expose the crate's internals, such as raw
+  pointers, layouts and types of the raw bindings.
 - **Configurable as the foreign code** (`config`). Each build option of the C in scope
   that changes what is built or how it behaves is a Cargo feature, and each
   target-specific branch in scope is a `cfg` on the target, as the C's conditional
-  compilation is. The features' defaults are the C's. Every combination of features that
-  the C supports builds and passes the tests, and the other objectives hold under it as
-  they do under the default.
+  compilation is.
 - **Backwards compatible** (`compat`). This objective applies where the crate serves an
   API to C: exported functions, callbacks that C calls, or types that C reads and writes.
   C code that uses that API as documented cannot break the invariants that the Rust
@@ -187,6 +185,22 @@ ThreadSanitizer, UndefinedBehaviorSanitizer (for the C code), Miri, and BorrowSa
 
 Store each finding with its evidence in `.crustify/reviews/<id>/<slug>/`.
 
+### Severity
+
+Give each finding under `ub` or `contracts` a severity, from how easily the crate's users
+reach the undefined behavior. A `contracts` finding ranks as the undefined behavior that
+code meeting its contract can still cause.
+
+- **critical**: attacker-controlled input from outside the program reaches it through the
+  safe API.
+- **high**: ordinary use of the safe API reaches it.
+- **medium**: only unusual use reaches it, or a caller of an unsafe API that meets its
+  documented obligations.
+- **low**: no current compiler shows its effect, as when only an aliasing model reports
+  it, or the contract lets none through.
+
+The report counts these findings by severity.
+
 ## Fitness
 
 An audit has two goals, within the user's budget of dollars and time:
@@ -199,7 +213,9 @@ An audit has two goals, within the user's budget of dollars and time:
 An audit is fitter when it has more findings and every one of them meets the bar. A
 finding that does not meet the bar lowers the fitness.
 A shortfall meets the bar only with a witness: the change that does better, and the
-objective's measurement before and after it.
+objective's measurement before and after it. A finding under `correct` or `equiv` meets
+the bar only if realistic use reaches it: the finding names that use. A drift that only a
+contrived input shows counts as NIT.
 
 Keep raising the fitness while budget remains. By default, find at least 25 unknown
 defects and, apart from them, 25 unknown shortfalls: the audit is not done before it has
